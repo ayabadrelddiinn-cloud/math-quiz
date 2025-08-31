@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Math Quiz - Decimals & Fractions (30 MCQ)</title>
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #5b6475;
+      --accent: #2563eb;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background: var(--bg); color: var(--text); }
+    .shell { max-width: 900px; margin: 40px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+    .head { padding: 24px 24px 12px; border-bottom: 1px solid var(--border); }
+    .head h1 { margin: 0 0 8px; font-size: 28px; }
+    .head p { margin: 0; color: var(--muted); }
+
+    .content { padding: 20px 24px 8px; }
+
+    .q { padding: 16px; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; background: #fff; transition: transform .05s ease; }
+    .q:hover { transform: translateY(-1px); }
+    .q-title { font-weight: 600; margin-bottom: 10px; }
+    .opts { display: grid; gap: 8px; }
+    .opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+    .opt input { margin: 0; }
+    .letter { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 8px; background: #eef2ff; color: #1e3a8a; font-weight: 700; }
+    .frac { display: inline-grid; grid-template-rows: auto auto; align-items: center; font-variant-numeric: tabular-nums; }
+    .frac .top { border-bottom: 2px solid currentColor; text-align: center; padding: 0 4px; line-height: 1.1; }
+    .frac .bottom { text-align: center; padding: 0 4px; line-height: 1.1; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 20px 24px 24px; border-top: 1px solid var(--border); }
+    button { border: 0; background: var(--accent); color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #111827; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+    .result { padding: 18px 24px; display: none; }
+    .score { font-size: 20px; font-weight: 800; }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    details { background: #fafafa; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+    summary { cursor: pointer; font-weight: 600; }
+    .review-item { border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 10px; }
+    .correct-ans { color: var(--good); font-weight: 700; }
+    .your-ans { color: var(--bad); font-weight: 600; }
+
+    .muted { color: var(--muted); }
+    .footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 30px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="card">
+      <div class="head">
+        <h1>Math Quiz — Decimals & Fractions</h1>
+        <p class="muted">30 MCQ • Auto-graded • Shows mistakes & correct answers</p>
+      </div>
+      <form id="quizForm">
+        <div class="content" id="questions"></div>
+        <div class="actions">
+          <button type="button" id="submitBtn">Submit Quiz</button>
+          <button type="button" class="ghost" id="resetBtn">Reset</button>
+          <button type="button" class="secondary" id="downloadBtn" title="Download your answers as JSON to review later">Download Answers</button>
+        </div>
+        <div class="result" id="resultBox"></div>
+      </form>
+    </div>
+    <div class="footer">Tip: Host this file on Google Drive (public), Netlify, or GitHub Pages and send the link to students.</div>
+  </div>
+
+  <script>
+    // Helper: build stacked fraction markup
+    const F = (num, den) => `
+      <span class="frac"><span class="top">${num}</span><span class="bottom">${den}</span></span>
+    `;
+
+    // The 30 questions (carefully checked answers)
+    const QUESTIONS = [
+      { q: "1) The place value of digit 6 in 354.68 is …………", opts: ["6", "60", "0.6", "0.06"], correct: 2 },
+      { q: `2) ${F(5,100)} = ………… (in decimal form)`, opts: ["0.5", "0.05", "5.0", "0.005"], correct: 1 },
+      { q: "3) 21.3 = ………… tenths", opts: ["213", "21", "2130", "2.13"], correct: 0 },
+      { q: "4) Forty five and nine tenths = ………… (in standard form)", opts: ["45.9", "4.59", "0.459", "459"], correct: 0 },
+      { q: "5) 6.07 = ………… (As a fraction)", opts: [F(607,100), F(67,100), F(6,7), F(607,10)], correct: 0 },
+      { q: "6) 8.4 = ………… (As a mixed number)", opts: ["8 " + F(2,5), "8 " + F(4,10), "8 " + F(5,2), "8 " + F(1,2)], correct: 0 },
+      { q: "7) 9 + 0.6 + 0.05 = …………", opts: ["9.65", "9.56", "6.95", "9.605"], correct: 0 },
+      { q: `8) ${F(7,1000)} = …………`, opts: ["0.07", "0.007", "0.7", "7.0"], correct: 1 },
+      { q: "9) The value of digit 2 in 41.25 is …………", opts: ["2", "20", "0.2", "0.02"], correct: 2 },
+      { q: "10) 4.06 = ………… (As a fraction)", opts: [F(406,1000), F(46,100), F(406,100), F(4,6)], correct: 2 },
+      { q: "11) 17.08 = ………… (in word form)", opts: ["Seventeen and eight hundredths", "Seventeen and eighty hundredths", "One hundred seventy and eight", "Seventeen point eighty"], correct: 0 },
+      { q: "12) 6 + 0.4 + 0.03 = ………… (in standard form)", opts: ["64.3", "6.43", "0.643", "643"], correct: 1 },
+      { q: "13) Ninety two thousandths = …………", opts: ["0.092", "0.0092", "0.92", "9.2"], correct: 0 },
+      { q: "14) Twenty one and three hundredths = …………", opts: ["21.03", "2.103", "210.3", "0.213"], correct: 0 },
+      { q: "15) 53.204 = ………… (in expanded form)", opts: ["50 + 3 + 0.2 + 0.004", "5 + 30 + 200 + 4", "53 + 20 + 0.04", "50 + 3.204"], correct: 0 },
+      { q: "16) 7.5 = ………… tenths", opts: ["75", "750", "7.5", "0.75"], correct: 0 },
+      { q: "17) 7.5 = ………… hundredths", opts: ["750", "75", "7.05", "0.075"], correct: 0 },
+      { q: "18) 9.13 = ………… (As a fraction)", opts: [F(913,100), F(91,30), F(913,10), F(9,13)], correct: 0 },
+      { q: "19) 3.8 = ………… (As a mixed number)", opts: ["3 " + F(4,5), "3 " + F(8,10), "3 " + F(2,5), "3 " + F(1,8)], correct: 0 },
+      { q: `20) ${F(12,1000)} = ………… (As a decimal)`, opts: ["0.12", "0.012", "1.2", "0.0012"], correct: 1 },
+      { q: `21) ${F(9,100)} = ………… (As a decimal)`, opts: ["0.9", "0.09", "0.009", "9.0"], correct: 1 },
+      { q: `22) ${F(3,5)} = ………… (As a decimal)`, opts: ["0.3", "0.5", "0.6", "0.75"], correct: 2 },
+      { q: `23) ${F(7,8)} = ………… (As a decimal)`, opts: ["0.875", "0.78", "0.87", "0.7"], correct: 0 },
+      { q: `24) ${F(11,20)} = ………… (As a decimal)`, opts: ["0.11", "0.55", "0.22", "0.052"], correct: 1 },
+      { q: `25) ${F(45,9)} = ………… (As a decimal)`, opts: ["5", "0.5", "4.9", "9.5"], correct: 0 },
+      { q: "26) The value of 7 in 345.72 is …………", opts: ["7", "70", "0.7", "0.07"], correct: 2 },
+      { q: "27) The place value of 2 in 528.4 is …………", opts: ["2", "20", "200", "0.2"], correct: 1 },
+      { q: "28) The value of 9 in 509.63 is …………", opts: ["9", "90", "900", "0.9"], correct: 0 },
+      { q: "29) The place value of 7 in 74.19 is …………", opts: ["7", "70", "700", "0.07"], correct: 1 },
+      { q: "30) 10.05 = ………… (As a fraction)", opts: [F(1005,100), F(1005,1000), F(1005,10), F(105,10)], correct: 0 }
+    ];
+
+    // Shuffle questions (stable letters A-D per question)
+    const shuffled = [...QUESTIONS].map(q => ({...q}));
+    // optional: comment out the next line to keep original order
+    shuffled.sort(() => Math.random() - 0.5);
+
+    const letters = ["A", "B", "C", "D"];
+    const container = document.getElementById('questions');
+
+    shuffled.forEach((item, idx) => {
+      const qId = `q${idx}`;
+      const qWrap = document.createElement('div');
+      qWrap.className = 'q';
+
+      const title = document.createElement('div');
+      title.className = 'q-title';
+      title.innerHTML = item.q;
+      qWrap.appendChild(title);
+
+      const opts = document.createElement('div');
+      opts.className = 'opts';
+      item.opts.forEach((txt, i) => {
+        const id = `${qId}_opt${i}`;
+        const label = document.createElement('label');
+        label.className = 'opt';
+        label.setAttribute('for', id);
+        label.innerHTML = `<span class="letter">${letters[i]}</span> <input type="radio" name="${qId}" id="${id}" value="${i}"> <span>${txt}</span>`;
+        opts.appendChild(label);
+      });
+
+      qWrap.appendChild(opts);
+      container.appendChild(qWrap);
+    });
+
+    function getAnswers() {
+      const answers = [];
+      [...container.children].forEach((qEl, idx) => {
+        const radios = qEl.querySelectorAll('input[type="radio"]');
+        let chosen = -1;
+        radios.forEach(r => { if (r.checked) chosen = +r.value; });
+        answers.push(chosen);
+      });
+      return answers;
+    }
+
+    function grade() {
+      const answers = getAnswers();
+      let score = 0;
+      const review = [];
+      answers.forEach((a, i) => {
+        const isCorrect = a === shuffled[i].correct;
+        if (isCorrect) score++;
+        review.push({
+          q: shuffled[i].q,
+          your: a,
+          correct: shuffled[i].correct,
+          opts: shuffled[i].opts,
+          isCorrect
+        });
+      });
+      return { score, total: shuffled.length, review };
+    }
+
+    function renderResult(res) {
+      const box = document.getElementById('resultBox');
+      const pct = Math.round((res.score / res.total) * 100);
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div class="score">Score: <span class="${pct >= 60 ? 'good' : 'bad'}">${res.score} / ${res.total} (${pct}%)</span></div>
+        <details open>
+          <summary>Review: see your mistakes and correct answers</summary>
+          ${res.review.map((r, i) => {
+            const yourTxt = r.your === -1 ? '<em class="muted">No answer</em>' : `${letters[r.your]}) ${r.opts[r.your]}`;
+            const corrTxt = `${letters[r.correct]}) ${r.opts[r.correct]}`;
+            return `
+              <div class="review-item">
+                <div><strong>Q${i+1}.</strong> ${r.q}</div>
+                ${r.isCorrect ? `<div class="correct-ans">✔ Correct</div>` : `
+                  <div class="your-ans">✖ Your answer: ${yourTxt}</div>
+                  <div class="correct-ans">✔ Correct answer: ${corrTxt}</div>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </details>
+      `;
+      box.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      const res = grade();
+      renderResult(res);
+      // save to localStorage
+      const payload = { ts: new Date().toISOString(), ...res };
+      try { localStorage.setItem('quiz_result', JSON.stringify(payload)); } catch {}
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+      const box = document.getElementById('resultBox');
+      box.style.display = 'none';
+      box.innerHTML = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const res = grade();
+      const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quiz-answers.json';
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(url);
+      a.remove();
+    });
+  </script>
+</body>
+</html>
